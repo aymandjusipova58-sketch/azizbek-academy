@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Космическая Академия Азизбека</title>
+  <style>
+    :root {
+      --bg-dark: #070b1f;
+      --bg-card: rgba(18, 27, 62, 0.9);
+      --accent-blue: #38bdf8;
+      --accent-purple: #a855f7;
+      --accent-gold: #facc15;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border-glow: rgba(125, 211, 252, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, #090d24 55%, #050714 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 15% 20%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 75% 15%, #bae6fd, transparent),
+        radial-gradient(2px 2px at 85% 65%, #fde047, transparent),
+        radial-gradient(1.5px 1.5px at 25% 80%, #e9d5ff, transparent),
+        radial-gradient(2px 2px at 50% 45%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 90% 35%, #fff, transparent);
+      opacity: 0.75;
+      z-index: 0;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.14);
+      padding: 20px 18px 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.28s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-gold {
+      color: var(--accent-gold);
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+
+    .pill-blue {
+      color: var(--accent-blue);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .hero-sticker-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: 8px 0 16px;
+    }
+
+    .sticker-frame {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.22) 70%, rgba(15, 23, 42, 0.9));
+      border: 3px solid var(--accent-gold);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      animation: floatSticker 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatSticker {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .sticker-frame img {
+      width: 92%;
+      height: 92%;
+      object-fit: contain;
+    }
+
+    .game-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.2;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .game-subtitle {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      max-width: 360px;
+    }
+
+    .section-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .input-box:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .topic-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 12px 10px;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topic-btn.selected {
+      border-color: var(--accent-gold);
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.22));
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(90deg, #0284c7, #7e22ce);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(126, 34, 206, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #facc15);
+      transition: width 0.35s ease;
+    }
+
+    .coach-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 18px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .coach-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      border: 2px solid var(--accent-blue);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .coach-avatar img {
+      width: 92%;
+      height: 92%;
+      object-fit: contain;
+    }
+
+    .coach-bubble {
+      font-size: 0.86rem;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .coach-bubble strong {
+      color: var(--accent-gold);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .question-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(125, 211, 252, 0.25);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .q-category {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.25);
+      color: #e9d5ff;
+      margin-bottom: 8px;
+    }
+
+    .q-text {
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: var(--accent-green);
+      color: #dcfce7;
+    }
+
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: var(--accent-red);
+      color: #fee2e2;
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .feedback-box.err {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .leaderboard {
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+
+    .leaderboard h3 {
+      font-size: 0.95rem;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.15);
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .result-score {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--accent-gold);
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <div class="app-container">
+    <section id="startScreen" class="screen active">
+      <div class="top-bar">
+        <span class="pill pill-blue">4 класс • 10 лет</span>
+        <span class="pill pill-gold">🏆 Рекорды друзей</span>
+      </div>
+
+      <div class="hero-sticker-wrap">
+        <div class="sticker-frame">
+          <img src="rocket.png" alt="Азизбек космонавт" />
+        </div>
+        <h1 class="game-title">Космическая Академия Азизбека</h1>
+        <p class="game-subtitle">Математика, космос и столицы стран! Проверь свои знания вместе с Азизбеком и друзьями.</p>
+      </div>
+
+      <label class="section-label" for="playerNameInput">Как тебя зовут?</label>
+      <input id="playerNameInput" class="input-box" type="text" maxlength="20" placeholder="Например: Азизбек" value="Азизбек" />
+
+      <span class="section-label">Выбери тему:</span>
+      <div class="topic-grid">
+        <button type="button" class="topic-btn selected" data-topic="all">
+          <span>🌟</span>
+          <span>Всё вместе</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="math">
+          <span>🔢</span>
+          <span>Математика</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="astro">
+          <span>🪐</span>
+          <span>Астрономия</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="capitals">
+          <span>🌍</span>
+          <span>Столицы</span>
+        </button>
+      </div>
+
+      <button id="startBtn" type="button" class="btn-primary">🚀 Начать миссию</button>
+
+      <div class="leaderboard">
+        <h3>🏅 Таблица лидеров класса</h3>
+        <div id="startLeaderboard"></div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <div class="top-bar">
+        <span id="qCounterPill" class="pill pill-blue">Вопрос 1/10</span>
+        <span id="scorePill" class="pill pill-gold">⭐ 0 очков</span>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-avatar">
+          <img id="coachImg" src="think.png" alt="Стикер Азизбека" />
+        </div>
+        <div class="coach-bubble">
+          <strong id="coachTitle">Азизбек думает...</strong>
+          <span id="coachText">Внимательно прочитай вопрос и выбери правильный ответ!</span>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <span id="qCategoryBadge" class="q-category">МАТЕМАТИКА</span>
+        <div id="qText" class="q-text">Загрузка вопроса...</div>
+      </div>
+
+      <div id="optionsList" class="options-list"></div>
+      <div id="feedbackBox" class="feedback-box"></div>
+
+      <button id="nextBtn" type="button" class="btn-primary" style="display:none; margin-top:14px;">Следующий вопрос →</button>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div class="hero-sticker-wrap">
+        <div class="sticker-frame">
+          <img id="resultImg" src="ufo.png" alt="Финал Азизбека" />
+        </div>
+        <h2 id="resultHeading" class="game-title">Отличная миссия!</h2>
+        <div id="resultScore" class="result-score">0 / 100</div>
+        <p id="resultMessage" class="game-subtitle"></p>
+      </div>
+
+      <div class="leaderboard">
+        <h3>🏆 Лучшие результаты</h3>
+        <div id="endLeaderboard"></div>
+      </div>
+
+      <button id="playAgainBtn" type="button" class="btn-primary" style="margin-top:16px;">🔄 Сыграть ещё раз</button>
+      <button id="homeBtn" type="button" class="btn-secondary">🏠 В главное меню</button>
+    </section>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        topic: "math",
+        badge: "🔢 МАТЕМАТИКА",
+        q: "Чему равно значение выражения: 125 × 4?",
+        options: ["400", "500", "550", "450"],
+        correct: 1,
+        explain: "125 × 4 = (100 + 25) × 4 = 400 + 100 = 500."
+      },
+      {
+        topic: "math",
+        badge: "🔢 МАТЕМАТИКА",
+        q: "Найди периметр квадрата со стороной 9 см.",
+        options: ["18 см", "81 см", "36 см", "27 см"],
+        correct: 2,
+        explain: "Периметр квадрата равен 9 × 4 = 36 см."
+      },
+      {
+        topic: "math",
+        badge: "🔢 МАТЕМАТИКА",
+        q: "Сколько минут содержится в 2 часах и 25 минутах?",
+        options: ["125 мин", "145 мин", "150 мин", "135 мин"],
+        correct: 1,
+        explain: "2 часа = 120 минут; 120 + 25 = 145 минут."
+      },
+      {
+        topic: "math",
+        badge: "🔢 МАТЕМАТИКА",
+        q: "Реши уравнение: x + 240 = 600. Чему равен x?",
+        options: ["360", "460", "840", "260"],
+        correct: 0,
+        explain: "x = 600 − 240 = 360."
+      },
+      {
+        topic: "math",
+        badge: "🔢 МАТЕМАТИКА",
+        q: "Чему равна треть от числа 360?",
+        options: ["90", "120", "180", "60"],
+        correct: 1,
+        explain: "Треть числа — это деление на 3: 360 : 3 = 120."
+      },
+      {
+        topic: "astro",
+        badge: "🪐 АСТРОНОМИЯ",
+        q: "Какая планета Солнечной системы ближе всего к Солнцу?",
+        options: ["Венера", "Марс", "Меркурий", "Земля"],
+        correct: 2,
+        explain: "Меркурий — первая и самая близкая к Солнцу планета."
+      },
+      {
+        topic: "astro",
+        badge: "🪐 АСТРОНОМИЯ",
+        q: "Какую планету часто называют «Красной планетой»?",
+        options: ["Юпитер", "Марс", "Сатурн", "Уран"],
+        correct: 1,
+        explain: "Марс имеет красноватый оттенок из-за оксида железа в грунте."
+      },
+      {
+        topic: "astro",
+        badge: "🪐 АСТРОНОМИЯ",
+        q: "Какая планета известна своими яркими кольцами?",
+        options: ["Сатурн", "Нептун", "Меркурий", "Венера"],
+        correct: 0,
+        explain: "Сатурн славится широкой системой ледяных и каменистых колец."
+      },
+      {
+        topic: "astro",
+        badge: "🪐 АСТРОНОМИЯ",
+        q: "Что такое Солнце?",
+        options: ["Планета", "Звезда", "Спутник Земли", "Комета"],
+        correct: 1,
+        explain: "Солнце — это ближайшая к нам звезда в центре Солнечной системы."
+      },
+      {
+        topic: "astro",
+        badge: "🪐 АСТРОНОМИЯ",
+        q: "Какая планета самая большая в Солнечной системе?",
+        options: ["Земля", "Сатурн", "Юпитер", "Нептун"],
+        correct: 2,
+        explain: "Юпитер — газовый гигант и самая крупная планета нашей системы."
+      },
+      {
+        topic: "capitals",
+        badge: "🌍 СТОЛИЦЫ",
+        q: "Какой город является столицей Узбекистана?",
+        options: ["Самарканд", "Бухара", "Ташкент", "Хива"],
+        correct: 2,
+        explain: "Столица Узбекистана — город Ташкент."
+      },
+      {
+        topic: "capitals",
+        badge: "🌍 СТОЛИЦЫ",
+        q: "Какая столица у Японии?",
+        options: ["Сеул", "Пекин", "Токио", "Бангкок"],
+        correct: 2,
+        explain: "Столица Японии — Токио."
+      },
+      {
+        topic: "capitals",
+        badge: "🌍 СТОЛИЦЫ",
+        q: "Какой город является столицей Франции?",
+        options: ["Рим", "Мадрид", "Париж", "Берлин"],
+        correct: 2,
+        explain: "Столица Франции — Париж."
+      },
+      {
+        topic: "capitals",
+        badge: "🌍 СТОЛИЦЫ",
+        q: "Какая столица у Казахстана?",
+        options: ["Алматы", "Астана", "Шымкент", "Бишкек"],
+        correct: 1,
+        explain: "Столица Казахстана — Астана."
+      },
+      {
+        topic: "capitals",
+        badge: "🌍 СТОЛИЦЫ",
+        q: "Какой город является столицей Великобритании?",
+        options: ["Лондон", "Дублин", "Эдинбург", "Манчестер"],
+        correct: 0,
+        explain: "Столица Великобритании — Лондон."
+      }
+    ];
+
+    const STICKERS = {
+      smart: "smart.png",
+      think: "think.png",
+      ufo: "ufo.png",
+      rocket: "rocket.png"
+    };
+
+    let selectedTopic = "all";
+    let sessionQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let playerName = "Азизбек";
+
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const topicBtns = document.querySelectorAll(".topic-btn");
+    const startBtn = document.getElementById("startBtn");
+    const qCounterPill = document.getElementById("qCounterPill");
+    const scorePill = document.getElementById("scorePill");
+    const progressFill = document.getElementById("progressFill");
+    const coachImg = document.getElementById("coachImg");
+    const coachTitle = document.getElementById("coachTitle");
+    const coachText = document.getElementById("coachText");
+    const qCategoryBadge = document.getElementById("qCategoryBadge");
+    const qText = document.getElementById("qText");
+    const optionsList = document.getElementById("optionsList");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(screenEl) {
+      [startScreen, gameScreen, resultScreen].forEach(s => s.classList.remove("active"));
+      screenEl.classList.add("active");
+    }
+
+    function getLeaderboard() {
+      try {
+        return JSON.parse(localStorage.getItem("azizbek_academy_lb") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScore(name, pts) {
+      const list = getLeaderboard();
+      list.push({ name, pts, date: new Date().toLocaleDateString("ru-RU") });
+      list.sort((a, b) => b.pts - a.pts);
+      const top = list.slice(0, 6);
+      localStorage.setItem("azizbek_academy_lb", JSON.stringify(top));
+      renderLeaderboards();
+    }
+
+    function renderLeaderboards() {
+      const list = getLeaderboard();
+      const html = list.length
+        ? list.map((item, idx) => `
+            <div class="lb-row">
+              <span>${idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "⭐"} ${escapeHtml(item.name)}</span>
+              <strong>${item.pts} очков</strong>
+            </div>
+          `).join("")
+        : `<div class="lb-row"><span>Пока рекордов нет — стань первым!</span></div>`;
+
+      document.getElementById("startLeaderboard").innerHTML = html;
+      document.getElementById("endLeaderboard").innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    topicBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        topicBtns.forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedTopic = btn.dataset.topic;
+      });
+    });
+
+    startBtn.addEventListener("click", startGame);
+    nextBtn.addEventListener("click", nextQuestion);
+    document.getElementById("playAgainBtn").addEventListener("click", startGame);
+    document.getElementById("homeBtn").addEventListener("click", () => {
+      renderLeaderboards();
+      showScreen(startScreen);
+    });
+
+    function startGame() {
+      playerName = (playerNameInput.value || "Азизбек").trim();
+      const pool = selectedTopic === "all"
+        ? QUESTIONS
+        : QUESTIONS.filter(q => q.topic === selectedTopic);
+
+      sessionQuestions = shuffle(pool).slice(0, Math.min(10, pool.length));
+      currentIndex = 0;
+      score = 0;
+      scorePill.textContent = "⭐ 0 очков";
+      showScreen(gameScreen);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const item = sessionQuestions[currentIndex];
+      const total = sessionQuestions.length;
+
+      qCounterPill.textContent = `Вопрос ${currentIndex + 1}/${total}`;
+      progressFill.style.width = `${(currentIndex / total) * 100}%`;
+
+      coachImg.src = STICKERS.think;
+      coachTitle.textContent = `${playerName}, время подумать!`;
+      coachText.textContent = "Нажми на один из вариантов ответа ниже.";
+
+      qCategoryBadge.textContent = item.badge;
+      qText.textContent = item.q;
+
+      feedbackBox.className = "feedback-box";
+      feedbackBox.textContent = "";
+      nextBtn.style.display = "none";
+
+      optionsList.innerHTML = "";
+      item.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => handleAnswer(idx, btn));
+        optionsList.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(chosenIdx, chosenBtn) {
+      const item = sessionQuestions[currentIndex];
+      const allBtns = optionsList.querySelectorAll(".option-btn");
+      allBtns.forEach(b => (b.disabled = true));
+
+      if (chosenIdx === item.correct) {
+        chosenBtn.classList.add("correct");
+        score += 10;
+        scorePill.textContent = `⭐ ${score} очков`;
+        coachImg.src = STICKERS.rocket;
+        coachTitle.textContent = "Супер! Верный ответ! 🚀";
+        coachText.textContent = "+10 очков в копилку знаний!";
+        feedbackBox.className = "feedback-box show ok";
+        feedbackBox.textContent = `✅ Правильно! ${item.explain}`;
+      } else {
+        chosenBtn.classList.add("wrong");
+        allBtns[item.correct].classList.add("correct");
+        coachImg.src = STICKERS.smart;
+        coachTitle.textContent = "Ничего страшного, учимся дальше! 📖";
+        coachText.textContent = "Запомни правильный ответ — он пригодится!";
+        feedbackBox.className = "feedback-box show err";
+        feedbackBox.textContent = `❌ Не совсем так. ${item.explain}`;
+      }
+
+      nextBtn.style.display = "block";
+      nextBtn.textContent = currentIndex === sessionQuestions.length - 1
+        ? "🏆 Завершить миссию"
+        : "Следующий вопрос →";
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < sessionQuestions.length) {
+        renderQuestion();
+      } else {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      progressFill.style.width = "100%";
+      const maxScore = sessionQuestions.length * 10;
+      saveScore(playerName, score);
+
+      document.getElementById("resultScore").textContent = `${score} / ${maxScore}`;
+      const ratio = score / maxScore;
+
+      if (ratio >= 0.8) {
+        document.getElementById("resultImg").src = STICKERS.rocket;
+        document.getElementById("resultHeading").textContent = "Космический чемпион!";
+        document.getElementById("resultMessage").textContent = `${playerName}, ты блестяще справился с заданиями! Друзьям будет сложно обогнать тебя.`;
+      } else if (ratio >= 0.5) {
+        document.getElementById("resultImg").src = STICKERS.ufo;
+        document.getElementById("resultHeading").textContent = "Отличный полёт!";
+        document.getElementById("resultMessage").textContent = `${playerName}, хороший результат! Сыграй ещё раз, чтобы побить рекорд.`;
+      } else {
+        document.getElementById("resultImg").src = STICKERS.smart;
+        document.getElementById("resultHeading").textContent = "Хороший старт!";
+        document.getElementById("resultMessage").textContent = `${playerName}, ты уже узнал много нового. Попробуй снова и набери больше звёзд!`;
+      }
+
+      showScreen(resultScreen);
+    }
+
+    renderLeaderboards();
+  </script>
+</body>
+</html>
