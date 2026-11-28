@@ -1,47 +1,1255 @@
-name: Build Android APK
+```html
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aqlli Kosmonavt Azizbek — Kosmik Sarguzasht</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* O'yin uchun maxsus uslublar va animatsiyalar */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top, #131b42 0%, #070a1c 60%, #03040c 100%);
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+        h1, h2, h3, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+        /* Azizbekning avatari uchun neon kosmik ramka */
+        .avatar-frame {
+            background: #000000;
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.7), inset 0 0 10px rgba(250, 204, 21, 0.4);
+            overflow: hidden;
+            position: relative;
+        }
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+        .avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+        }
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+        /* O'yin tugmalari uchun 3D effekti */
+        .arcade-btn {
+            background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+            border: 2px solid #93c5fd;
+            box-shadow: 0 5px 0 #1e3a8a, 0 8px 20px rgba(59, 130, 246, 0.5);
+            transition: all 0.12s ease;
+        }
 
-      - name: Prepare www folder and install Capacitor
-        run: |
-          mkdir -p www
-          cp index.html www/
-          cp rocket.png smart.png think.png ufo.png www/ || true
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Azizbek Academy" "com.azizbek.academy" --web-dir=www
-          npx cap add android
+        .arcade-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #1e3a8a, 0 3px 10px rgba(59, 130, 246, 0.5);
+        }
 
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        .arcade-btn-gold {
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            border: 2px solid #fef08a;
+            color: #1e1b4b;
+            box-shadow: 0 5px 0 #a16207, 0 8px 20px rgba(250, 204, 21, 0.45);
+        }
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Azizbek-Academy-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+        .arcade-btn-gold:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #a16207, 0 3px 10px rgba(250, 204, 21, 0.45);
+        }
+
+        .arcade-btn-green {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            border: 2px solid #86efac;
+            box-shadow: 0 5px 0 #14532d, 0 8px 20px rgba(34, 197, 94, 0.45);
+        }
+
+        .arcade-btn-green:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #14532d;
+        }
+
+        /* Suzuvchi animatsiya */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        /* Yulduzcha miltillashi */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.6); }
+            50% { box-shadow: 0 0 28px rgba(250, 204, 21, 1); }
+        }
+        .glow-pulse {
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* Canvas konteyneri */
+        #game-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-left: 1px solid rgba(56, 189, 248, 0.2);
+            border-right: 1px solid rgba(56, 189, 248, 0.2);
+            background: linear-gradient(180deg, rgba(11, 16, 43, 0.85) 0%, rgba(5, 8, 24, 0.95) 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Modal oynalar uchun shisha effekti */
+        .glass-panel {
+            background: rgba(15, 23, 54, 0.92);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75), inset 0 0 25px rgba(56, 189, 248, 0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- YUQORI PANEL (HUD) -->
+    <header class="w-full max-w-[720px] mx-auto px-3 py-2 flex items-center justify-between bg-slate-900/90 border-b border-sky-500/30 z-20 shrink-0">
+        <!-- Chap taraf: Azizbek profili va bosqich -->
+        <div class="flex items-center gap-2.5">
+            <div class="avatar-frame w-11 h-11 sm:w-12 sm:h-12 rounded-full shrink-0">
+                <img id="hud-avatar" src="1000016820.png" alt="Azizbek" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="hidden w-full h-full items-center justify-center bg-indigo-950 text-xl">🧑‍🚀</div>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <span class="game-font font-bold text-sm sm:text-base text-sky-300">Azizbek</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">👽 SMART</span>
+                </div>
+                <div id="level-badge" class="text-[11px] sm:text-xs text-amber-300 font-bold truncate max-w-[140px] sm:max-w-[200px]">
+                    1-bosqich: Yer orbitasi
+                </div>
+            </div>
+        </div>
+
+        <!-- O'rta: Ball va Rekord -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <div class="bg-slate-800/90 px-2.5 py-1 rounded-xl border border-amber-400/40 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-amber-200/80 font-bold">Ball</div>
+                <div id="score-display" class="game-font text-base sm:text-lg font-bold text-amber-400 leading-tight">0</div>
+            </div>
+            <div class="hidden sm:block bg-slate-800/90 px-2.5 py-1 rounded-xl border border-purple-400/40 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-purple-200/80 font-bold">Rekord</div>
+                <div id="highscore-display" class="game-font text-base sm:text-lg font-bold text-purple-300 leading-tight">0</div>
+            </div>
+        </div>
+
+        <!-- O'ng taraf: Jonlar va Ovoz tugmasi -->
+        <div class="flex items-center gap-2">
+            <div id="hearts-display" class="flex items-center gap-0.5 text-base sm:text-lg bg-slate-800/80 px-2 py-1 rounded-xl border border-rose-500/30" title="Jonlar">
+                <span>❤️</span><span>❤️</span><span>❤️</span>
+            </div>
+            <button id="sound-toggle" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/30 text-sky-300 transition" title="Ovozni yoqish/o'chirish">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- ASOSIY O'YIN MAYDONI -->
+    <main id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Tezkor xabar / Bonus bildirishnomasi -->
+        <div id="toast-banner" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 transition-all duration-300 opacity-0 scale-90">
+            <div id="toast-text" class="px-4 py-1.5 rounded-full bg-indigo-900/95 border-2 border-amber-400 text-amber-300 game-font font-bold text-sm sm:text-base shadow-lg whitespace-nowrap">
+                +50 SMART Bonus!
+            </div>
+        </div>
+
+        <!-- 1. BOSHLANG'ICH EKRAN (START SCREEN) -->
+        <div id="start-screen" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+            <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 text-center relative overflow-hidden">
+                <!-- Bezak yulduzchalar -->
+                <div class="absolute top-3 left-4 text-2xl animate-pulse">✨</div>
+                <div class="absolute top-4 right-5 text-2xl animate-bounce">🛸</div>
+
+                <!-- Azizbekning katta avatari -->
+                <div class="mx-auto w-28 h-28 sm:w-32 sm:h-32 rounded-full avatar-frame animate-float mb-3">
+                    <img src="1000016820.png" alt="Aqlli Kosmonavt Azizbek" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="hidden w-full h-full items-center justify-center bg-indigo-950 text-5xl">🧑‍🚀</div>
+                </div>
+
+                <div class="inline-block px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold mb-1">
+                    🚀 KOSMIK EKSPEDITSIYA
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2 leading-tight">
+                    Salom, Aqlli Tadqiqotchi <span class="text-amber-400">Azizbek!</span>
+                </h1>
+                <p class="text-slate-200 text-sm sm:text-base mb-4 leading-relaxed">
+                    <strong>"SMART"</strong> kosmik kemangni boshqar! Oltin yulduzlar va o'zga sayyoralik kristallarini yig', meteoritlardan qoch va bloknot savollarini yechib super qalqonlarga ega bo'l!
+                </p>
+
+                <!-- Qo'llanma ikonkalar -->
+                <div class="grid grid-cols-3 gap-2 mb-5 text-xs bg-slate-900/80 p-3 rounded-2xl border border-slate-700/80">
+                    <div class="flex flex-col items-center">
+                        <span class="text-xl mb-1">⭐</span>
+                        <span class="text-amber-300 font-bold">+10 Ball</span>
+                        <span class="text-slate-400 text-[11px]">Yulduzcha</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xl mb-1">📘👽</span>
+                        <span class="text-emerald-300 font-bold">+25 Ball</span>
+                        <span class="text-slate-400 text-[11px]">SMART Kristal</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xl mb-1">☄️</span>
+                        <span class="text-rose-400 font-bold">Ehtiyot bo'l!</span>
+                        <span class="text-slate-400 text-[11px]">Meteorit</span>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="arcade-btn-gold w-full py-3.5 px-6 rounded-2xl game-font text-lg sm:text-xl font-bold tracking-wide cursor-pointer">
+                    🚀 O'yinni Boshlash!
+                </button>
+                <p class="text-[11px] text-slate-400 mt-3">
+                    Boshqaruv: ◀️ ▶️ tugmalari, sichqoncha yoki barmoq bilan surish
+                </p>
+            </div>
+        </div>
+
+        <!-- 2. SMART BLOKNOT SAVOLI MODALI (QUIZ GATE) -->
+        <div id="quiz-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+            <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 text-center border-2 border-amber-400/70">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <span class="text-2xl">📓</span>
+                    <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                        SMART Bloknot Sinovi
+                    </span>
+                    <span class="text-2xl">👽</span>
+                </div>
+
+                <h2 class="text-lg sm:text-xl font-bold text-white mb-1">
+                    Azizbek, bilimingni ishga sol!
+                </h2>
+                <p class="text-xs text-sky-300 mb-4">
+                    To'g'ri javob uchun: <strong class="text-amber-300">+50 Ball</strong> va <strong class="text-emerald-300">Super Qalqon 🛡️</strong>!
+                </p>
+
+                <div class="bg-slate-900/90 border border-sky-500/40 rounded-2xl p-4 mb-4">
+                    <p id="quiz-question" class="text-base sm:text-lg font-bold text-white leading-snug">
+                        Savol matni bu yerda chiqadi...
+                    </p>
+                </div>
+
+                <div id="quiz-options" class="grid grid-cols-1 gap-2.5">
+                    <!-- Variantlar JS orqali yaratiladi -->
+                </div>
+
+                <div id="quiz-feedback" class="hidden mt-4 p-3 rounded-xl font-bold text-sm"></div>
+            </div>
+        </div>
+
+        <!-- 3. O'YIN TUGADI / G'ALABA EKRANI (GAME OVER SCREEN) -->
+        <div id="gameover-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+            <div class="glass-panel w-full max-w-md rounded-3xl p-6 text-center">
+                <div class="mx-auto w-24 h-24 rounded-full avatar-frame glow-pulse mb-3">
+                    <img src="1000016820.png" alt="Azizbek" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="hidden w-full h-full items-center justify-center bg-indigo-950 text-4xl">🏆</div>
+                </div>
+
+                <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-bold mb-2">
+                    🌟 MISSYA YAKUNLANDI
+                </div>
+
+                <h2 id="gameover-title" class="text-2xl sm:text-3xl font-bold text-white mb-2">
+                    Ajoyib natija, Azizbek!
+                </h2>
+                <p id="gameover-subtitle" class="text-slate-300 text-sm mb-5">
+                    Sen haqiqiy aqlli kosmonavtsan! Yana bir bor urinib ko'rib o'z rekordingni yangila!
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="bg-slate-900/90 p-3 rounded-2xl border border-amber-400/40">
+                        <div class="text-xs text-slate-400 font-bold">To'plangan Ball</div>
+                        <div id="final-score" class="game-font text-2xl sm:text-3xl font-bold text-amber-400">0</div>
+                    </div>
+                    <div class="bg-slate-900/90 p-3 rounded-2xl border border-purple-400/40">
+                        <div class="text-xs text-slate-400 font-bold">Eng Yuqori Rekord</div>
+                        <div id="final-highscore" class="game-font text-2xl sm:text-3xl font-bold text-purple-300">0</div>
+                    </div>
+                </div>
+
+                <button id="restart-btn" class="arcade-btn-green w-full py-3.5 px-6 rounded-2xl game-font text-lg sm:text-xl font-bold text-white cursor-pointer">
+                    🔄 Qayta o'ynash
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- PAстки MOBIL BOSHQARUV PANELI -->
+    <footer id="mobile-controls" class="w-full max-w-[720px] mx-auto px-4 py-2.5 bg-slate-900/95 border-t border-sky-500/30 flex items-center justify-between gap-3 z-20 shrink-0">
+        <button id="btn-left" class="arcade-btn flex-1 py-3 rounded-2xl text-white font-bold text-xl flex items-center justify-center active:scale-95" aria-label="Chapga">
+            ◀️ Chapga
+        </button>
+
+        <button id="btn-bonus-quiz" class="arcade-btn-gold px-3.5 py-3 rounded-2xl font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight" title="SMART Savol ochish">
+            <span>📓 SMART</span>
+            <span class="text-[10px]">Savol (+50)</span>
+        </button>
+
+        <button id="btn-right" class="arcade-btn flex-1 py-3 rounded-2xl text-white font-bold text-xl flex items-center justify-center active:scale-95" aria-label="O'ngga">
+            O'ngga ▶️
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * AQLLI KOSMONAVT AZIZBEK — KOSMIK SARGUZASHT
+         * 10 yoshli Azizbek uchun maxsus interaktiv kosmik o'yin.
+         */
+
+        // --- 1. WEB AUDIO API ORQALI SINTEZ QILINGAN OVOZ EFFEKTLARI ---
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {
+                    // Audio bloklangan bo'lsa jim davom etish
+                }
+            }
+
+            collectStar() {
+                this.playTone(587.33, 'sine', 0.12, 0.15, 880); // D5 -> A5
+            }
+
+            collectSmart() {
+                this.playTone(523.25, 'triangle', 0.1, 0.18);
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.1, 0.18), 70);
+                setTimeout(() => this.playTone(1046.5, 'sine', 0.22, 0.2), 140);
+            }
+
+            shieldUp() {
+                this.playTone(330, 'sine', 0.25, 0.18, 660);
+            }
+
+            hitMeteor() {
+                this.playTone(150, 'sawtooth', 0.28, 0.22, 45);
+            }
+
+            quizWin() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.18, 0.18), i * 85);
+                });
+            }
+
+            click() {
+                this.playTone(440, 'sine', 0.06, 0.1);
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // --- 2. 10 YOSHLI AZIZBEK UCHUN "SMART BLOKNOT" SAVOLLARI BAZASI ---
+        const SMART_QUESTIONS = [
+            {
+                q: "Quyosh sistemasidagi eng katta sayyora qaysi?",
+                options: ["Mars", "Yupiter", "Saturn"],
+                correct: 1
+            },
+            {
+                q: "Mantiqiy savol: 15 × 4 + 25 nechaga teng bo'ladi?",
+                options: ["75", "85", "95"],
+                correct: 1
+            },
+            {
+                q: "Qaysi sayyora 'Qizil sayyora' deb ataladi?",
+                options: ["Venera", "Merkuriy", "Mars"],
+                correct: 2
+            },
+            {
+                q: "Kosmonavt 1 soatda 28 000 km uchsa, yarim soatda necha km uchadi?",
+                options: ["14 000 km", "12 000 km", "16 000 km"],
+                correct: 0
+            },
+            {
+                q: "Yerning tabiiy yo'ldoshi nima deb ataladi?",
+                options: ["Quyosh", "Oy", "Kometа"],
+                correct: 1
+            },
+            {
+                q: "Topishmoq: Kechasi ko'rinadi, kunduzi yo'qoladi, osmonni bezaydi. U nima?",
+                options: ["Bulut", "Yulduzlar", "Kamalak"],
+                correct: 1
+            },
+            {
+                q: "3 ta kosmik kemada 4 tadan o'zga sayyoralik bor. Jami nechta?",
+                options: ["7 ta", "12 ta", "16 ta"],
+                correct: 1
+            },
+            {
+                q: "Qaysi sayyoraning atrofida juda chiroyli halqalari bor?",
+                options: ["Saturn", "Yer", "Merkuriy"],
+                correct: 0
+            },
+            {
+                q: "Tez hisobla: 100 - 37 + 12 = ?",
+                options: ["65", "75", "85"],
+                correct: 1
+            },
+            {
+                q: "Yorug'lik tezligi tezroqmi yoki tovush tezligimi?",
+                options: ["Tovush tezligi", "Ikkalasi teng", "Yorug'lik tezligi"],
+                correct: 2
+            },
+            {
+                q: "Kvadratning bitta tomoni 9 sm bo'lsa, uning perimetri necha sm?",
+                options: ["36 sm", "18 sm", "81 sm"],
+                correct: 0
+            },
+            {
+                q: "O'zbekistonlik mashhur astronom olim kim?",
+                options: ["Mirzo Ulug'bek", "Alisher Navoiy", "Zahiriddin Bobur"],
+                correct: 0
+            }
+        ];
+
+        // --- 3. O'YIN HOLATI VA O'ZGARUVCHILAR ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+
+        // Azizbekning rasmini Canvas ichida chizish uchun yuklash
+        const azizbekImg = new Image();
+        azizbekImg.src = '1000016820.png';
+        let azizbekImgLoaded = false;
+        azizbekImg.onload = () => { azizbekImgLoaded = true; };
+
+        const LEVELS = [
+            { name: "1-bosqich: Yer orbitasi", minScore: 0, speedMult: 1.0, spawnRate: 1100 },
+            { name: "2-bosqich: Oy bazasi", minScore: 150, speedMult: 1.25, spawnRate: 920 },
+            { name: "3-bosqich: Mars ekspeditsiyasi", minScore: 350, speedMult: 1.5, spawnRate: 780 },
+            { name: "4-bosqich: O'zga sayyoraliklar galaktikasi", minScore: 600, speedMult: 1.8, spawnRate: 650 }
+        ];
+
+        let state = {
+            status: 'START', // START, PLAYING, QUIZ, GAMEOVER
+            score: 0,
+            highScore: parseInt(localStorage.getItem('azizbek_space_highscore') || '0', 10),
+            hearts: 3,
+            maxHearts: 3,
+            levelIndex: 0,
+            nextQuizScore: 100,
+            usedQuestions: [],
+            hasShield: false,
+            shieldTimer: 0,
+            lastSpawnTime: 0,
+            lastFrameTime: 0,
+            shakeTime: 0
+        };
+
+        // O'yinchi (Azizbekning SMART kosmik kemasi)
+        const player = {
+            x: 0,
+            y: 0,
+            width: 68,
+            height: 76,
+            speed: 440, // piksel/sekund
+            moveLeft: false,
+            moveRight: false,
+            tilt: 0
+        };
+
+        // Yulduzli fon zarralari, tushuvchi obyektlar va portlash effekti zarralari
+        let bgStars = [];
+        let items = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // UI elementlari
+        const scoreEl = document.getElementById('score-display');
+        const highScoreEl = document.getElementById('highscore-display');
+        const heartsEl = document.getElementById('hearts-display');
+        const levelBadgeEl = document.getElementById('level-badge');
+        const startScreen = document.getElementById('start-screen');
+        const quizModal = document.getElementById('quiz-modal');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const toastBanner = document.getElementById('toast-banner');
+        const toastText = document.getElementById('toast-text');
+
+        highScoreEl.textContent = state.highScore;
+
+        // --- 4. CANVAS O'LCHAMINI MOSLASHTIRISH ---
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            // O'yinchi o'lchamini ekranga moslash
+            player.width = Math.max(58, Math.min(76, canvas.width * 0.14));
+            player.height = player.width * 1.12;
+            player.y = canvas.height - player.height - 18;
+
+            if (player.x === 0 || player.x > canvas.width - player.width) {
+                player.x = (canvas.width - player.width) / 2;
+            }
+
+            initBgStars();
+        }
+
+        function initBgStars() {
+            bgStars = [];
+            const count = Math.floor((canvas.width * canvas.height) / 9000);
+            for (let i = 0; i < count; i++) {
+                bgStars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2.2 + 0.6,
+                    speed: Math.random() * 45 + 15,
+                    alpha: Math.random() * 0.7 + 0.3
+                });
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- 5. BOSHQARUV HODISALARI (KLAVIATURA, SICHQONCHA, SENSOR) ---
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.moveLeft = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.moveRight = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.moveLeft = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.moveRight = false;
+        });
+
+        // Mobil tugmalar (bosib turish va qo'yib yuborish)
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+
+        const bindHoldBtn = (btn, dir) => {
+            const start = (e) => {
+                e.preventDefault();
+                if (dir === 'left') player.moveLeft = true;
+                else player.moveRight = true;
+            };
+            const end = (e) => {
+                e.preventDefault();
+                if (dir === 'left') player.moveLeft = false;
+                else player.moveRight = false;
+            };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        };
+
+        bindHoldBtn(btnLeft, 'left');
+        bindHoldBtn(btnRight, 'right');
+
+        // Canvas ustida barmoq yoki sichqoncha bilan bevosita surish
+        let isDragging = false;
+        const movePlayerToClientX = (clientX) => {
+            if (state.status !== 'PLAYING') return;
+            const rect = canvas.getBoundingClientRect();
+            const relX = clientX - rect.left;
+            const targetX = relX - player.width / 2;
+            player.tilt = (targetX - player.x) * 0.03;
+            player.x = Math.max(8, Math.min(canvas.width - player.width - 8, targetX));
+        };
+
+        canvas.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            if (e.touches[0]) movePlayerToClientX(e.touches[0].clientX);
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches[0]) {
+                movePlayerToClientX(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => { isDragging = false; });
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            movePlayerToClientX(e.clientX);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) movePlayerToClientX(e.clientX);
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        // --- 6. YORDAMCHI FUNKSIYALAR ---
+        let toastTimeout = null;
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastBanner.classList.remove('opacity-0', 'scale-90');
+            toastBanner.classList.add('opacity-100', 'scale-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBanner.classList.remove('opacity-100', 'scale-100');
+                toastBanner.classList.add('opacity-0', 'scale-90');
+            }, 1800);
+        }
+
+        function createParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 160 + 40;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.random() * 4 + 2,
+                    color,
+                    life: 1.0
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#facc15') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1.0
+            });
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = state.score;
+            if (state.score > state.highScore) {
+                state.highScore = state.score;
+                localStorage.setItem('azizbek_space_highscore', state.highScore);
+            }
+            highScoreEl.textContent = state.highScore;
+
+            // Jonlarni chizish
+            let heartsHTML = '';
+            for (let i = 0; i < state.maxHearts; i++) {
+                heartsHTML += i < state.hearts ? '<span>❤️</span>' : '<span class="opacity-25">🖤</span>';
+            }
+            heartsEl.innerHTML = heartsHTML;
+
+            // Bosqichni tekshirish
+            let newLvlIdx = 0;
+            for (let i = LEVELS.length - 1; i >= 0; i--) {
+                if (state.score >= LEVELS[i].minScore) {
+                    newLvlIdx = i;
+                    break;
+                }
+            }
+            if (newLvlIdx !== state.levelIndex) {
+                state.levelIndex = newLvlIdx;
+                showToast(`🚀 Yangi hudud: ${LEVELS[newLvlIdx].name.split(': ')[1]}!`);
+                sfx.shieldUp();
+            }
+            levelBadgeEl.textContent = LEVELS[state.levelIndex].name;
+        }
+
+        // --- 7. OBYEKTLAR YARATISH (YULDUZ, SMART KRISTAL, QALQON, METEORIT) ---
+        function spawnItem() {
+            const lvl = LEVELS[state.levelIndex];
+            const rand = Math.random();
+            let type = 'STAR'; // 48% Yulduzcha (+10)
+            let radius = 20;
+            let speed = (170 + Math.random() * 70) * lvl.speedMult;
+
+            if (rand < 0.45) {
+                type = 'STAR';
+                radius = 20;
+            } else if (rand < 0.65) {
+                type = 'SMART'; // 20% SMART Bloknot / O'zga sayyoralik kristali (+25)
+                radius = 23;
+                speed *= 1.05;
+            } else if (rand < 0.72 && !state.hasShield) {
+                type = 'SHIELD'; // 7% Super Qalqon
+                radius = 22;
+            } else {
+                type = 'METEOR'; // ~28% Meteorit
+                radius = 22 + Math.random() * 8;
+                speed *= 1.15;
+            }
+
+            const padding = radius + 12;
+            const x = padding + Math.random() * (canvas.width - padding * 2);
+
+            items.push({
+                type,
+                x,
+                y: -radius * 2,
+                radius,
+                speed,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 3.5
+            });
+        }
+
+        // --- 8. SMART BLOKNOT SAVOLLARI (QUIZ GATE) ---
+        function openSmartQuiz() {
+            if (state.status !== 'PLAYING') return;
+            state.status = 'QUIZ';
+            player.moveLeft = false;
+            player.moveRight = false;
+            sfx.collectSmart();
+
+            // Takrorlanmagan savol tanlash
+            if (state.usedQuestions.length >= SMART_QUESTIONS.length) {
+                state.usedQuestions = [];
+            }
+            let available = SMART_QUESTIONS.map((_, idx) => idx).filter(i => !state.usedQuestions.includes(i));
+            const chosenIdx = available[Math.floor(Math.random() * available.length)];
+            state.usedQuestions.push(chosenIdx);
+            const qData = SMART_QUESTIONS[chosenIdx];
+
+            document.getElementById('quiz-question').textContent = qData.q;
+            const optionsContainer = document.getElementById('quiz-options');
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.classList.add('hidden');
+            optionsContainer.innerHTML = '';
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-sky-800/80 border-2 border-sky-400/40 text-white font-bold text-sm sm:text-base transition text-left flex items-center justify-between cursor-pointer';
+                btn.innerHTML = `<span><strong class="text-amber-300 mr-2">${['A', 'B', 'C'][idx]})</strong> ${optText}</span> <span class="text-sky-400">➔</span>`;
+
+                btn.onclick = () => handleQuizAnswer(idx === qData.correct, btn, optionsContainer, feedbackEl);
+                optionsContainer.appendChild(btn);
+            });
+
+            quizModal.classList.remove('hidden');
+        }
+
+        function handleQuizAnswer(isCorrect, clickedBtn, optionsContainer, feedbackEl) {
+            // Barcha tugmalarni vaqtincha o'chirish
+            Array.from(optionsContainer.children).forEach(b => b.disabled = true);
+
+            feedbackEl.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'border-emerald-400', 'bg-amber-500/20', 'text-amber-200', 'border-amber-400');
+
+            if (isCorrect) {
+                clickedBtn.classList.remove('bg-slate-800', 'border-sky-400/40');
+                clickedBtn.classList.add('bg-emerald-600', 'border-emerald-300');
+                sfx.quizWin();
+
+                state.score += 50;
+                state.hasShield = true;
+                state.shieldTimer = 14; // 14 soniya super qalqon
+                if (state.hearts < state.maxHearts) {
+                    state.hearts++;
+                }
+                updateHUD();
+
+                feedbackEl.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-400');
+                feedbackEl.innerHTML = "🎉 Barakalla, Azizbek! To'g'ri javob! +50 ball va Super Qalqon 🛡️ faollashdi!";
+            } else {
+                clickedBtn.classList.remove('bg-slate-800', 'border-sky-400/40');
+                clickedBtn.classList.add('bg-rose-600/80', 'border-rose-300');
+                sfx.hitMeteor();
+
+                state.score += 15; // Harakat uchun rag'bat balli
+                updateHUD();
+
+                feedbackEl.classList.add('bg-amber-500/20', 'text-amber-200', 'border', 'border-amber-400');
+                feedbackEl.innerHTML = "💡 Yaxshi urinish, Azizbek! Harakating uchun +15 ball qo'shildi. Olg'a!";
+            }
+
+            setTimeout(() => {
+                quizModal.classList.add('hidden');
+                // Ekrandagi yaqin meteoritlarni tozalash (o'yinchi adolatsiz urilmasligi uchun)
+                items = items.filter(it => it.y < canvas.height * 0.45 || it.type !== 'METEOR');
+                state.status = 'PLAYING';
+                state.lastFrameTime = performance.now();
+            }, 1750);
+        }
+
+        // --- 9. O'YINNI BOSHLASH VA TUGATISH ---
+        function startGame() {
+            sfx.click();
+            state.status = 'PLAYING';
+            state.score = 0;
+            state.hearts = 3;
+            state.levelIndex = 0;
+            state.nextQuizScore = 100;
+            state.hasShield = true; // Boshlanishida 5 soniyalik himoya
+            state.shieldTimer = 5;
+            state.lastSpawnTime = 0;
+            state.lastFrameTime = performance.now();
+
+            items = [];
+            particles = [];
+            floatingTexts = [];
+            player.x = (canvas.width - player.width) / 2;
+
+            updateHUD();
+            startScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+            quizModal.classList.add('hidden');
+            showToast("🚀 Olg'a, Kosmonavt Azizbek!");
+        }
+
+        function endGame() {
+            state.status = 'GAMEOVER';
+            document.getElementById('final-score').textContent = state.score;
+            document.getElementById('final-highscore').textContent = state.highScore;
+
+            const titleEl = document.getElementById('gameover-title');
+            const subEl = document.getElementById('gameover-subtitle');
+            if (state.score >= 300) {
+                titleEl.textContent = "Dahosan, Kosmonavt Azizbek! 🌟";
+                subEl.textContent = "Sen galaktikadagi eng aqlli va chaqqon tadqiqotchilardan birisan!";
+            } else {
+                titleEl.textContent = "Ajoyib natija, Azizbek! 🚀";
+                subEl.textContent = "Juda yaxshi uchding! Yana bir bor urinib ko'rib yanada ko'proq yulduz yig'!";
+            }
+
+            gameoverScreen.classList.remove('hidden');
+        }
+
+        // --- 10. ASOSIY O'YIN SIKLI (UPDATE & DRAW) ---
+        function update(dt) {
+            // Fon yulduzlari doimiy harakatlanadi
+            bgStars.forEach(s => {
+                s.y += s.speed * dt;
+                if (s.y > canvas.height) {
+                    s.y = 0;
+                    s.x = Math.random() * canvas.width;
+                }
+            });
+
+            if (state.status !== 'PLAYING') return;
+
+            // Qalqon taymeri
+            if (state.hasShield && state.shieldTimer > 0) {
+                state.shieldTimer -= dt;
+                if (state.shieldTimer <= 0) {
+                    state.hasShield = false;
+                }
+            }
+
+            if (state.shakeTime > 0) {
+                state.shakeTime -= dt;
+            }
+
+            // O'yinchi harakati
+            if (player.moveLeft) {
+                player.x -= player.speed * dt;
+                player.tilt = Math.max(-0.22, player.tilt - 2.5 * dt);
+            } else if (player.moveRight) {
+                player.x += player.speed * dt;
+                player.tilt = Math.min(0.22, player.tilt + 2.5 * dt);
+            } else {
+                player.tilt *= 0.85;
+            }
+            player.x = Math.max(8, Math.min(canvas.width - player.width - 8, player.x));
+
+            // Yangi obyektlar chiqarish
+            const now = performance.now();
+            const spawnInterval = LEVELS[state.levelIndex].spawnRate;
+            if (now - state.lastSpawnTime > spawnInterval) {
+                spawnItem();
+                state.lastSpawnTime = now;
+            }
+
+            // Tushuvchi obyektlarni yangilash va to'qnashuvni tekshirish
+            const pCenterX = player.x + player.width / 2;
+            const pCenterY = player.y + player.height / 2;
+            const pHitRadius = player.width * 0.42;
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.y += it.speed * dt;
+                it.rotation += it.rotSpeed * dt;
+
+                // Doira-doira to'qnashuvi
+                const dx = pCenterX - it.x;
+                const dy = pCenterY - it.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < pHitRadius + it.radius * 0.85) {
+                    // To'qnashuv sodir bo'ldi!
+                    if (it.type === 'STAR') {
+                        state.score += 10;
+                        sfx.collectStar();
+                        createParticles(it.x, it.y, '#facc15', 10);
+                        addFloatingText(it.x, it.y, '+10 ⭐', '#facc15');
+                    } else if (it.type === 'SMART') {
+                        state.score += 25;
+                        sfx.collectSmart();
+                        createParticles(it.x, it.y, '#34d399', 16);
+                        addFloatingText(it.x, it.y, '+25 SMART! 👽', '#34d399');
+                    } else if (it.type === 'SHIELD') {
+                        state.hasShield = true;
+                        state.shieldTimer = 12;
+                        sfx.shieldUp();
+                        createParticles(it.x, it.y, '#38bdf8', 16);
+                        addFloatingText(it.x, it.y, 'Qalqon! 🛡️', '#38bdf8');
+                    } else if (it.type === 'METEOR') {
+                        if (state.hasShield) {
+                            state.hasShield = false;
+                            state.shieldTimer = 0;
+                            sfx.shieldUp();
+                            createParticles(it.x, it.y, '#38bdf8', 20);
+                            addFloatingText(it.x, it.y, 'Qalqon saqlab qoldi! 🛡️', '#38bdf8');
+                        } else {
+                            state.hearts--;
+                            state.shakeTime = 0.35;
+                            sfx.hitMeteor();
+                            createParticles(it.x, it.y, '#f43f5e', 22);
+                            addFloatingText(it.x, it.y, '-1 Jon 💥', '#fb7185');
+                        }
+                    }
+
+                    items.splice(i, 1);
+                    updateHUD();
+
+                    // Jon tugaganini tekshirish
+                    if (state.hearts <= 0) {
+                        endGame();
+                        return;
+                    }
+
+                    // Har 100 ballda SMART Bloknot Savoli ochish
+                    if (state.score >= state.nextQuizScore) {
+                        state.nextQuizScore += 100;
+                        openSmartQuiz();
+                        return;
+                    }
+
+                    continue;
+                }
+
+                // Ekrandan pastga tushib ketgan obyektlarni o'chirish
+                if (it.y - it.radius > canvas.height) {
+                    items.splice(i, 1);
+                }
+            }
+
+            // Zarralar animatsiyasi
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 1.8;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Uchuvchi ball yozuvlari
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 45 * dt;
+                ft.life -= dt * 1.1;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            const cx = player.x + player.width / 2;
+            const cy = player.y + player.height / 2;
+            ctx.translate(cx, cy);
+            ctx.rotate(player.tilt);
+
+            // Reaktiv dvigatel olovi
+            const flameHeight = 14 + Math.random() * 10;
+            const gradFlame = ctx.createLinearGradient(0, player.height * 0.35, 0, player.height * 0.35 + flameHeight);
+            gradFlame.addColorStop(0, '#38bdf8');
+            gradFlame.addColorStop(0.5, '#facc15');
+            gradFlame.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = gradFlame;
+            ctx.beginPath();
+            ctx.moveTo(-12, player.height * 0.36);
+            ctx.lineTo(12, player.height * 0.36);
+            ctx.lineTo(0, player.height * 0.36 + flameHeight);
+            ctx.closePath();
+            ctx.fill();
+
+            // Kosmik kema qanotlari
+            ctx.fillStyle = '#2563eb';
+            ctx.strokeStyle = '#93c5fd';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-player.width * 0.52, player.height * 0.28);
+            ctx.lineTo(-player.width * 0.25, -player.height * 0.1);
+            ctx.lineTo(player.width * 0.25, -player.height * 0.1);
+            ctx.lineTo(player.width * 0.52, player.height * 0.28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Kema korpusi (dumaloq kapsula + Azizbek avatari)
+            const avatarR = player.width * 0.42;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, -2, avatarR, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.fillStyle = '#000000';
+            ctx.fill();
+            ctx.clip();
+
+            if (azizbekImgLoaded) {
+                ctx.drawImage(azizbekImg, -avatarR, -avatarR - 2, avatarR * 2, avatarR * 2);
+            } else {
+                ctx.font = `${Math.floor(avatarR * 1.3)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🧑‍🚀', 0, 0);
+            }
+            ctx.restore();
+
+            // Kapsula oynasi halqasi
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, -2, avatarR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Kema pastidagi "SMART" nishoni
+            ctx.fillStyle = '#1e1b4b';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-22, avatarR - 8, 44, 15, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 9px Nunito, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('SMART', 0, avatarR);
+
+            // Agar Super Qalqon faol bo'lsa, himoya pufagini chizish
+            if (state.hasShield) {
+                ctx.strokeStyle = `rgba(56, 189, 248, ${0.65 + Math.sin(performance.now() * 0.01) * 0.25})`;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, player.width * 0.62, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawItems() {
+            items.forEach(it => {
+                ctx.save();
+                ctx.translate(it.x, it.y);
+                ctx.rotate(it.rotation);
+
+                if (it.type === 'STAR') {
+                    // Oltin porlovchi yulduz
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 12;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * it.radius,
+                                   -Math.sin((18 + i * 72) * Math.PI / 180) * it.radius);
+                        ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (it.radius * 0.45),
+                                   -Math.sin((54 + i * 72) * Math.PI / 180) * (it.radius * 0.45));
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (it.type === 'SMART') {
+                    // SMART Bloknot / O'zga sayyoralik kristali
+                    ctx.shadowColor = '#34d399';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = '#0f172a';
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(-16, -20, 32, 40, 6);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.font = '18px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('👽', 0, 2);
+                } else if (it.type === 'SHIELD') {
+                    // Super Qalqon
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = 'rgba(14, 165, 233, 0.25)';
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, it.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.font = '20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🛡️', 0, 1);
+                } else if (it.type === 'METEOR') {
+                    // Kosmik meteorit
+                    ctx.shadowColor = '#f97316';
+                    ctx.shadowBlur = 10;
+                    const grad = ctx.createRadialGradient(-5, -5, 3, 0, 0, it.radius);
+                    grad.addColorStop(0, '#9a3412');
+                    grad.addColorStop(0.7, '#451a03');
+                    grad.addColorStop(1, '#ea580c');
+                    ctx.fillStyle = grad;
+
+                    ctx.beginPath();
+                    const spikes = 9;
+                    for (let i = 0; i < spikes; i++) {
+                        const ang = (i / spikes) * Math.PI * 2;
+                        const r = it.radius * (i % 2 === 0 ? 1.0 : 0.82);
+                        const px = Math.cos(ang) * r;
+                        const py = Math.sin(ang) * r;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Kraterlar
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath();
+                    ctx.arc(-6, -4, 4, 0, Math.PI * 2);
+                    ctx.arc(7, 5, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function draw() {
+            ctx.save();
+            // Meteorit urilganda ekran silkinishi
+            if (state.shakeTime > 0) {
+                const mag = state.shakeTime * 18;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Orqa fon yulduzlari
+            bgStars.forEach(s => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Obyektlar va o'yinchi
+            drawItems();
+            drawPlayer();
+
+            // Portlash va yig'ish zarralari
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Ball yozuvlari (+10, +25)
+            floatingTexts.forEach(ft => {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 16px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastFrameTime) / 1000);
+            state.lastFrameTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- 11. TUGMALARNI ULASH VA O'YINNI ISHGA TUSHIRISH ---
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+        document.getElementById('btn-bonus-quiz').addEventListener('click', () => {
+            if (state.status === 'PLAYING') {
+                openSmartQuiz();
+            }
+        });
+
+        const soundBtn = document.getElementById('sound-toggle');
+        soundBtn.addEventListener('click', () => {
+            sfx.muted = !sfx.muted;
+            soundBtn.textContent = sfx.muted ? '🔇' : '🔊';
+            if (!sfx.muted) sfx.click();
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
+```
